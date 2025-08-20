@@ -54,6 +54,10 @@ export const loginSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
+export const updateProfileSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+});
+
 export type InsertStudent = z.infer<typeof insertStudentSchema>;
 export type Student = typeof students.$inferSelect;
 export type InsertSubject = z.infer<typeof insertSubjectSchema>;
@@ -61,6 +65,7 @@ export type Subject = typeof subjects.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type LoginRequest = z.infer<typeof loginSchema>;
+export type UpdateProfileRequest = z.infer<typeof updateProfileSchema>;
 
 export interface StudentWithSubjects extends Student {
   subjects: Subject[];

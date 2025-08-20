@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { users } from "@shared/schema";
-import { loginSchema, type LoginRequest, type LoginResponse, type AuthUser } from "@shared/schema";
+import { loginSchema, updateProfileSchema, type LoginRequest, type LoginResponse, type AuthUser, type UpdateProfileRequest } from "@shared/schema";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -117,6 +117,44 @@ export function registerAuthRoutes(app: Express) {
   app.get("/api/auth/verify", authenticateToken, (req: Request, res: Response) => {
     // If we get here, the token is valid (middleware passed)
     res.json(req.user);
+  });
+
+  // Update profile endpoint
+  app.put("/api/auth/profile", authenticateToken, async (req: Request, res: Response) => {
+    try {
+      const profileData: UpdateProfileRequest = updateProfileSchema.parse(req.body);
+      
+      // Update user in database
+      const [updatedUser] = await db.update(users)
+        .set({ name: profileData.name })
+        .where(eq(users.id, req.user!.id))
+        .returning();
+
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Return updated user info
+      const authUser: AuthUser = {
+        id: updatedUser.id,
+        email: updatedUser.email,
+        name: updatedUser.name,
+        role: updatedUser.role,
+        createdAt: updatedUser.createdAt?.toISOString() || '',
+        lastLogin: updatedUser.lastLogin?.toISOString(),
+      };
+
+      res.json(authUser);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid input", 
+          errors: error.errors 
+        });
+      }
+      console.error("Profile update error:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
   });
 
   // Logout endpoint (optional - mainly for cleanup)

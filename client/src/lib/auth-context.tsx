@@ -1,9 +1,11 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { AuthState, AuthUser, LoginRequest, LoginResponse } from '@shared/schema';
+import { AuthState, AuthUser, LoginRequest, LoginResponse, UpdateProfileRequest } from '@shared/schema';
 
 interface AuthContextType extends AuthState {
   login: (credentials: LoginRequest) => Promise<void>;
   logout: () => void;
+  updateProfile: (profileData: UpdateProfileRequest) => Promise<void>;
+  refreshUser: () => Promise<void>;
   clearError: () => void;
   error: string | null;
 }
@@ -108,6 +110,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }).catch(console.error);
   };
 
+  const updateProfile = async (profileData: UpdateProfileRequest) => {
+    try {
+      setState(prev => ({ ...prev, error: null }));
+
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch('/api/auth/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(profileData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Profile update failed');
+      }
+
+      const updatedUser: AuthUser = data;
+      setState(prev => ({
+        ...prev,
+        user: updatedUser,
+      }));
+    } catch (error) {
+      setState(prev => ({
+        ...prev,
+        error: error instanceof Error ? error.message : 'Profile update failed',
+      }));
+      throw error;
+    }
+  };
+
+  const refreshUser = async () => {
+    await checkAuthStatus();
+  };
+
   const clearError = () => {
     setState(prev => ({ ...prev, error: null }));
   };
@@ -118,6 +162,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ...state,
         login,
         logout,
+        updateProfile,
+        refreshUser,
         clearError,
       }}
     >

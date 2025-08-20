@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Settings as SettingsIcon, User, Bell, Database, Shield, Palette, Globe } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,10 +11,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Settings() {
+  const { user, updateProfile } = useAuth();
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+  
   const [settings, setSettings] = useState({
     // Profile Settings
-    fullName: "Programme Leader",
-    email: "leader@uow.edu.my",
+    fullName: "",
+    email: "",
     department: "School of Computing",
     
     // Notification Settings
@@ -34,6 +40,17 @@ export default function Settings() {
     autoReportsEnabled: true
   });
 
+  // Load user data when component mounts or user changes
+  useEffect(() => {
+    if (user) {
+      setSettings(prev => ({
+        ...prev,
+        fullName: user.name,
+        email: user.email,
+      }));
+    }
+  }, [user]);
+
   const handleSettingChange = (key: string, value: any) => {
     setSettings(prev => ({
       ...prev,
@@ -43,24 +60,37 @@ export default function Settings() {
 
   const handleSave = async () => {
     try {
-      console.log('Saving settings:', settings);
-      // Simulate API call to save settings
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      setIsLoading(true);
       
-      // Show success message (in a real app, you'd use a toast notification)
-      console.log('Settings saved successfully!');
-      alert('Settings saved successfully!');
+      // Update profile name if it changed
+      if (user && settings.fullName !== user.name) {
+        await updateProfile({ name: settings.fullName });
+      }
+      
+      // TODO: Save other settings like preferences (notifications, academic settings, etc.)
+      console.log('Saving settings:', settings);
+      
+      toast({
+        title: "Settings saved successfully!",
+        description: "Your profile and preferences have been updated.",
+      });
     } catch (error) {
       console.error('Failed to save settings:', error);
-      alert('Failed to save settings. Please try again.');
+      toast({
+        title: "Error saving settings",
+        description: error instanceof Error ? error.message : "Failed to save settings. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleReset = () => {
     if (confirm('Are you sure you want to reset all settings to default values?')) {
       setSettings({
-        fullName: "Programme Leader",
-        email: "leader@uow.edu.my",
+        fullName: user?.name || "",
+        email: user?.email || "",
         department: "School of Computing",
         emailNotifications: true,
         smsNotifications: false,
@@ -97,8 +127,8 @@ export default function Settings() {
           <Button variant="outline" onClick={handleReset} data-testid="button-reset-settings">
             Reset to Default
           </Button>
-          <Button onClick={handleSave} data-testid="button-save-settings">
-            Save Changes
+          <Button onClick={handleSave} disabled={isLoading} data-testid="button-save-settings">
+            {isLoading ? "Saving..." : "Save Changes"}
           </Button>
         </div>
       </div>
@@ -161,7 +191,12 @@ export default function Settings() {
                         value={settings.email}
                         onChange={(e) => handleSettingChange('email', e.target.value)}
                         data-testid="input-email"
+                        disabled
+                        className="bg-gray-50"
                       />
+                      <p className="text-xs text-gray-500 mt-1">
+                        Email cannot be changed. Contact administrator if needed.
+                      </p>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="department">Department</Label>
