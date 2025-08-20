@@ -1,9 +1,10 @@
-import { Download, ChevronDown, User, Menu, GraduationCap, LogOut } from "lucide-react";
+import { ChevronDown, User, Menu, GraduationCap, LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
+import { useLocation } from "wouter";
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -17,9 +18,18 @@ export default function Header({ onToggleSidebar, selectedSemester, onSemesterCh
   });
   
   const { user, logout } = useAuth();
+  const [, navigate] = useLocation();
   
   const handleLogout = () => {
     logout();
+  };
+
+  const handleProfileClick = () => {
+    navigate("/settings");
+  };
+
+  const handleSettingsClick = () => {
+    navigate("/settings");
   };
 
   return (
@@ -66,16 +76,6 @@ export default function Header({ onToggleSidebar, selectedSemester, onSemesterCh
             </Select>
           </div>
           
-          <Button
-            variant="ghost"
-            size="sm"
-            className="bg-white/10 text-white hover:bg-white/20 flex items-center space-x-1"
-            data-testid="button-export-report"
-          >
-            <Download className="h-4 w-4" />
-            <span className="text-sm">Export Report</span>
-          </Button>
-          
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -102,11 +102,12 @@ export default function Header({ onToggleSidebar, selectedSemester, onSemesterCh
                 <p className="text-xs text-muted-foreground">{user?.email}</p>
               </div>
               <DropdownMenuSeparator />
-              <DropdownMenuItem data-testid="menu-item-profile">
+              <DropdownMenuItem onClick={handleProfileClick} data-testid="menu-item-profile">
                 <User className="h-4 w-4 mr-2" />
                 View Profile
               </DropdownMenuItem>
-              <DropdownMenuItem data-testid="menu-item-settings">
+              <DropdownMenuItem onClick={handleSettingsClick} data-testid="menu-item-settings">
+                <Settings className="h-4 w-4 mr-2" />
                 Settings
               </DropdownMenuItem>
               <DropdownMenuSeparator />
