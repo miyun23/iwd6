@@ -167,25 +167,9 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
     return plans.find(p => p.id === selectedPlan) || null;
   }, [selectedPlan, plans]);
 
-  const createNewPlan = () => {
-    // Find the highest risk student who doesn't already have a plan
-    const studentsWithoutPlans = atRiskStudents.filter(student => 
-      !plans.some(plan => plan.studentId === student.id)
-    );
-    
-    if (studentsWithoutPlans.length === 0) {
-      toast({
-        title: "No Students Available",
-        description: "All at-risk students already have intervention plans",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Select the student with lowest CGPA as highest priority
-    const student = studentsWithoutPlans.reduce((prev, current) => 
-      parseFloat(prev.cgpa) < parseFloat(current.cgpa) ? prev : current
-    );
+  const createNewPlan = (studentId: string) => {
+    const student = students.find(s => s.id === studentId);
+    if (!student) return;
 
     // Generate automatic plan details based on student's risk factors
     const cgpa = parseFloat(student.cgpa);
@@ -217,6 +201,85 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
 
     description += "Regular monitoring and support sessions scheduled.";
 
+    // Generate action items based on student's specific needs
+    const actionItems: InterventionAction[] = [];
+    
+    // Always include initial assessment
+    actionItems.push({
+      id: `action-${Date.now()}-1`,
+      title: "Conduct initial academic assessment",
+      description: `Meet with ${student.name} to assess current academic status and challenges`,
+      assignee: "Academic Counselor",
+      dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 3 days
+      status: "pending"
+    });
+
+    // CGPA-specific actions
+    if (cgpa < 2.0) {
+      actionItems.push({
+        id: `action-${Date.now()}-2`,
+        title: "Emergency academic probation intervention",
+        description: "Immediate intervention plan to prevent academic dismissal",
+        assignee: "Programme Leader",
+        dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 2 days
+        status: "pending"
+      });
+    }
+
+    if (cgpa < 2.5) {
+      actionItems.push({
+        id: `action-${Date.now()}-3`,
+        title: "Weekly study skills sessions",
+        description: "Schedule weekly sessions to improve study techniques and time management",
+        assignee: "Academic Counselor",
+        dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 1 week
+        status: "pending"
+      });
+    }
+
+    // Failed subjects actions
+    if (failedSubjects > 0) {
+      actionItems.push({
+        id: `action-${Date.now()}-4`,
+        title: "Subject retry planning",
+        description: `Plan retake strategy for ${failedSubjects} failed subject(s)`,
+        assignee: "Subject Lecturer",
+        dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 5 days
+        status: "pending"
+      });
+
+      actionItems.push({
+        id: `action-${Date.now()}-5`,
+        title: "Peer tutoring arrangement",
+        description: "Connect with peer tutors for failed subjects",
+        assignee: "Peer Support",
+        dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 1 week
+        status: "pending"
+      });
+    }
+
+    // Low credits action
+    if (lowCredits) {
+      actionItems.push({
+        id: `action-${Date.now()}-6`,
+        title: "Credit accumulation strategy",
+        description: "Develop plan to meet minimum credit requirements for graduation",
+        assignee: "Academic Counselor",
+        dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 1 week
+        status: "pending"
+      });
+    }
+
+    // Always include follow-up
+    actionItems.push({
+      id: `action-${Date.now()}-7`,
+      title: "First progress review",
+      description: "Review initial progress and adjust intervention strategies",
+      assignee: "Academic Counselor",
+      dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 2 weeks
+      status: "pending"
+    });
+
     const newPlan: InterventionPlan = {
       id: `plan-${Date.now()}`,
       studentId: student.id,
@@ -228,7 +291,7 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
       createdBy: "Programme Leader",
       assignedTo: Array.from(new Set(assignedTeam)), // Remove duplicates
       dueDate: new Date(Date.now() + (priority === 'high' ? 14 : 30) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      actions: [],
+      actions: actionItems,
       comments: [{
         id: `comment-${Date.now()}`,
         author: "Programme Leader",
@@ -241,10 +304,11 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
 
     setPlans([...plans, newPlan]);
     setSelectedPlan(newPlan.id);
+    setIsCreateDialogOpen(false);
 
     toast({
       title: "Intervention Plan Created",
-      description: `Auto-generated ${priority} priority plan for ${student.name}`,
+      description: `Auto-generated ${priority} priority plan for ${student.name} with ${actionItems.length} action items`,
     });
   };
 
@@ -329,14 +393,39 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
           </p>
         </div>
         
-        <Button 
-          className="flex items-center space-x-2" 
-          onClick={createNewPlan}
-          data-testid="button-create-plan"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Create Plan</span>
-        </Button>
+        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="flex items-center space-x-2" data-testid="button-create-plan">
+              <Plus className="h-4 w-4" />
+              <span>Create Plan</span>
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[400px]">
+            <DialogHeader>
+              <DialogTitle>Create Intervention Plan</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="student-select">Select Student</Label>
+                <Select onValueChange={createNewPlan}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a student to create plan for" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {atRiskStudents.map((student) => (
+                      <SelectItem key={student.id} value={student.id}>
+                        {student.name} ({student.id}) - CGPA: {student.cgpa}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-sm text-gray-600">
+                Plan details and action items will be automatically generated based on the student's academic risk factors.
+              </p>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Stats Overview */}
