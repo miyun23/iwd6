@@ -1,4 +1,4 @@
-import { ChevronDown, User, Menu, GraduationCap, LogOut, Settings } from "lucide-react";
+import { ChevronDown, User, Menu, GraduationCap, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -28,9 +28,6 @@ export default function Header({ onToggleSidebar, selectedSemester, onSemesterCh
     navigate("/settings");
   };
 
-  const handleSettingsClick = () => {
-    navigate("/settings");
-  };
 
   return (
     <header className="fixed top-0 left-0 right-0 h-16 bg-gradient-to-r from-blue-600 to-blue-800 shadow-lg z-50">
@@ -105,10 +102,6 @@ export default function Header({ onToggleSidebar, selectedSemester, onSemesterCh
               <DropdownMenuItem onClick={handleProfileClick} data-testid="menu-item-profile">
                 <User className="h-4 w-4 mr-2" />
                 View Profile
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleSettingsClick} data-testid="menu-item-settings">
-                <Settings className="h-4 w-4 mr-2" />
-                Settings
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem 
