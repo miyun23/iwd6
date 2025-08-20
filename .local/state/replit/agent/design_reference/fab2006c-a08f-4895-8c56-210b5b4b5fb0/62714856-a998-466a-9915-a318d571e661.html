@@ -1,0 +1,768 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Performance Monitoring System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        'primary-blue': '#4F7CFF',
+                        'secondary-blue': '#3B82F6',
+                        'success-green': '#10B981',
+                        'warning-orange': '#F59E0B',
+                        'info-blue': '#38BDF8'
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 font-inter">
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 h-16 bg-gradient-to-r from-primary-blue to-secondary-blue shadow-lg z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <div class="flex items-center space-x-4">
+                <button id="sidebar-toggle" class="text-white hover:bg-white/10 p-2 rounded-lg transition-colors">
+                    <i class="fas fa-bars text-lg"></i>
+                </button>
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-graduation-cap text-white text-xl"></i>
+                    <h1 class="text-white text-lg font-semibold">Student Performance Monitoring</h1>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <!-- Semester Filter -->
+                <div class="flex items-center space-x-2">
+                    <label class="text-white text-sm font-medium">Semester:</label>
+                    <select id="semester-filter" class="bg-white/10 text-white border border-white/20 rounded-lg px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-white/30">
+                        <option value="all" class="text-gray-800">All Semesters</option>
+                        <option value="Jun-25" class="text-gray-800">Jun 2025</option>
+                        <option value="Apr-25" class="text-gray-800">Apr 2025</option>
+                        <option value="Feb-25" class="text-gray-800">Feb 2025</option>
+                        <option value="Oct-24" class="text-gray-800">Oct 2024</option>
+                    </select>
+                </div>
+                
+                <button class="text-white hover:bg-white/10 px-3 py-1 rounded-lg transition-colors flex items-center space-x-1">
+                    <i class="fas fa-sync-alt text-sm"></i>
+                    <span class="text-sm">Refresh</span>
+                </button>
+                
+                <button class="bg-white/10 text-white hover:bg-white/20 px-3 py-1 rounded-lg transition-colors flex items-center space-x-1">
+                    <i class="fas fa-download text-sm"></i>
+                    <span class="text-sm">Export Report</span>
+                </button>
+                
+                <div class="relative">
+                    <button class="flex items-center space-x-2 text-white hover:bg-white/10 px-3 py-1 rounded-lg transition-colors">
+                        <i class="fas fa-user-circle text-lg"></i>
+                        <span class="text-sm">Programme Leader</span>
+                        <i class="fas fa-chevron-down text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed left-0 top-16 h-[calc(100vh-4rem)] w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-40">
+        <nav class="p-4">
+            <ul class="space-y-2">
+                <li>
+                    <a href="#" class="flex items-center space-x-3 text-gray-700 hover:bg-gray-100 p-3 rounded-lg transition-colors bg-gray-100 border-l-4 border-primary-blue">
+                        <i class="fas fa-tachometer-alt text-primary-blue"></i>
+                        <span class="font-medium text-primary-blue">Dashboard Overview</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="flex items-center space-x-3 text-gray-700 hover:bg-gray-100 p-3 rounded-lg transition-colors">
+                        <i class="fas fa-users"></i>
+                        <span>Student Profiles</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="flex items-center space-x-3 text-gray-700 hover:bg-gray-100 p-3 rounded-lg transition-colors">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Performance Analytics</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="flex items-center space-x-3 text-gray-700 hover:bg-gray-100 p-3 rounded-lg transition-colors">
+                        <i class="fas fa-file-alt"></i>
+                        <span>Academic Reports</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="flex items-center space-x-3 text-gray-700 hover:bg-gray-100 p-3 rounded-lg transition-colors">
+                        <i class="fas fa-book"></i>
+                        <span>Course Management</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="flex items-center space-x-3 text-gray-700 hover:bg-gray-100 p-3 rounded-lg transition-colors">
+                        <i class="fas fa-upload"></i>
+                        <span>Data Import</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="flex items-center space-x-3 text-gray-700 hover:bg-gray-100 p-3 rounded-lg transition-colors">
+                        <i class="fas fa-cog"></i>
+                        <span>Settings</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main id="main-content" class="pt-16 pl-64 min-h-screen transition-all duration-300 ease-in-out">
+        <div class="p-6">
+            <!-- Dashboard Header -->
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 flex items-center space-x-2">
+                        <i class="fas fa-tachometer-alt text-primary-blue"></i>
+                        <span>Programme Leader Dashboard</span>
+                    </h2>
+                    <p class="text-gray-600 mt-1">Monitor student performance and academic progress</p>
+                </div>
+                <div class="text-sm text-gray-500">
+                    Last updated: <span id="last-updated">8:02:10 PM</span>
+                </div>
+            </div>
+
+            <!-- Metric Cards -->
+            <div class="grid grid-cols-4 gap-6 mb-8">
+                <!-- Total Active Students -->
+                <div class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-blue-100 text-sm font-medium">Total Active Students</p>
+                            <p class="text-3xl font-bold mt-1" id="total-students">250</p>
+                        </div>
+                        <div class="bg-white/20 p-3 rounded-lg">
+                            <i class="fas fa-users text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dean's List -->
+                <div class="bg-gradient-to-r from-success-green to-green-600 rounded-xl p-6 text-white shadow-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-green-100 text-sm font-medium">Dean's List</p>
+                            <p class="text-3xl font-bold mt-1" id="deans-list-count">5</p>
+                        </div>
+                        <div class="bg-white/20 p-3 rounded-lg">
+                            <i class="fas fa-trophy text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- On Probation -->
+                <div class="bg-gradient-to-r from-warning-orange to-orange-600 rounded-xl p-6 text-white shadow-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-orange-100 text-sm font-medium">On Probation</p>
+                            <p class="text-3xl font-bold mt-1" id="probation-count">4</p>
+                        </div>
+                        <div class="bg-white/20 p-3 rounded-lg">
+                            <i class="fas fa-exclamation-triangle text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Average CGPA -->
+                <div class="bg-gradient-to-r from-info-blue to-cyan-600 rounded-xl p-6 text-white shadow-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-cyan-100 text-sm font-medium">Average CGPA</p>
+                            <p class="text-3xl font-bold mt-1" id="average-cgpa">2.67</p>
+                        </div>
+                        <div class="bg-white/20 p-3 rounded-lg">
+                            <i class="fas fa-chart-line text-2xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-2 gap-6 mb-8">
+                <!-- Performance Distribution Chart -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900 flex items-center space-x-2">
+                            <i class="fas fa-chart-pie text-primary-blue"></i>
+                            <span>Performance Distribution</span>
+                        </h3>
+                    </div>
+                    <div class="relative h-64">
+                        <canvas id="performance-chart"></canvas>
+                    </div>
+                    <div class="flex justify-center mt-4 space-x-6 text-sm">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-3 h-3 bg-success-green rounded-full"></div>
+                            <span class="text-gray-600">Dean's List</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
+                            <span class="text-gray-600">Good Standing</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-3 h-3 bg-warning-orange rounded-full"></div>
+                            <span class="text-gray-600">On Probation</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CGPA Distribution Chart -->
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900 flex items-center space-x-2">
+                            <i class="fas fa-chart-bar text-primary-blue"></i>
+                            <span>CGPA Distribution</span>
+                        </h3>
+                    </div>
+                    <div class="relative h-64">
+                        <canvas id="cgpa-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Tables Section -->
+            <div class="grid grid-cols-1 gap-6">
+                <!-- Dean's List Table -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="bg-gradient-to-r from-success-green to-green-600 px-6 py-4">
+                        <h3 class="text-lg font-semibold text-white flex items-center space-x-2">
+                            <i class="fas fa-trophy"></i>
+                            <span>Dean's List (CGPA ≥ 3.75, Credits ≥ 12)</span>
+                        </h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student ID</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Programme</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CGPA</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Credits</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Intake</th>
+                                </tr>
+                            </thead>
+                            <tbody id="deans-list-table" class="bg-white divide-y divide-gray-200">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Probation List Table -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="bg-gradient-to-r from-warning-orange to-orange-600 px-6 py-4">
+                        <h3 class="text-lg font-semibold text-white flex items-center space-x-2">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span>Probation List (CGPA < 2.00)</span>
+                        </h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student ID</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Programme</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CGPA</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Credits</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Intake</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Risk Level</th>
+                                </tr>
+                            </thead>
+                            <tbody id="probation-list-table" class="bg-white divide-y divide-gray-200">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- All Students Overview -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="bg-gradient-to-r from-gray-600 to-gray-700 px-6 py-4 flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-white flex items-center space-x-2">
+                            <i class="fas fa-users"></i>
+                            <span>All Students Overview</span>
+                        </h3>
+                        <div class="flex items-center space-x-2">
+                            <input type="text" id="student-search" placeholder="Search students..." class="px-3 py-1 rounded-lg text-sm text-gray-700 bg-white/90 focus:outline-none focus:ring-2 focus:ring-white/50">
+                            <button class="bg-white/20 text-white hover:bg-white/30 px-3 py-1 rounded-lg transition-colors text-sm">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('id')">
+                                        Student ID <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('name')">
+                                        Name <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('intake')">
+                                        Intake <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('cgpa')">
+                                        CGPA <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Credits</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="all-students-table" class="bg-white divide-y divide-gray-200">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function() {
+            // Sample student data processed from CSV
+            const studentData = [
+                {
+                    id: 'A0001',
+                    name: 'Anya Taylor-Joy',
+                    intake: 'Jun-25',
+                    programme: 'UEIS',
+                    email: 'A0001@uow.edu.my',
+                    subjects: [
+                        { code: 'MPU3183N', name: 'Penghayatan Etika dan Peradaban', grade: 'e', status: 'Exempted without Credit Transfer' },
+                        { code: 'KBEN1033N', name: 'Oral Communication', grade: 'A+', status: 'Completed' },
+                        { code: 'XBCS1043N', name: 'Computing Mathematics', grade: 'n', status: 'To Take (n : registered for Next semester)' },
+                        { code: 'MPU3333N', name: 'Integrity and Anti Corruption', grade: 'B', status: 'Completed' }
+                    ],
+                    cgpa: 3.85,
+                    credits: 15
+                },
+                {
+                    id: 'A0002',
+                    name: 'Austin Butler',
+                    intake: 'Jun-25',
+                    programme: 'UEIS',
+                    email: 'A0002@uow.edu.my',
+                    subjects: [
+                        { code: 'MPU3183N', name: 'Penghayatan Etika dan Peradaban', grade: 'e', status: 'Exempted without Credit Transfer' },
+                        { code: 'KBEN1033N', name: 'Oral Communication', grade: 'n', status: 'To Take (n : registered for Next semester)' }
+                    ],
+                    cgpa: 2.45,
+                    credits: 8
+                },
+                {
+                    id: 'A0003',
+                    name: 'Gerard Butler',
+                    intake: 'Jun-25',
+                    programme: 'UEIS',
+                    email: 'A0003@uow.edu.my',
+                    subjects: [],
+                    cgpa: 3.92,
+                    credits: 18
+                },
+                {
+                    id: 'A0004',
+                    name: 'Beyoncé',
+                    intake: 'Jun-25',
+                    programme: 'UEIS',
+                    email: 'A0004@uow.edu.my',
+                    subjects: [],
+                    cgpa: 1.75,
+                    credits: 12
+                },
+                {
+                    id: 'A0005',
+                    name: 'Billie Eilish',
+                    intake: 'Apr-25',
+                    programme: 'UEIS',
+                    email: 'A0005@uow.edu.my',
+                    subjects: [],
+                    cgpa: 2.1,
+                    credits: 10
+                },
+                {
+                    id: 'A0006',
+                    name: 'Mary Butler',
+                    intake: 'Apr-25',
+                    programme: 'UEIS',
+                    email: 'A0006@uow.edu.my',
+                    subjects: [],
+                    cgpa: 1.85,
+                    credits: 9
+                },
+                {
+                    id: 'A0007',
+                    name: 'Lisa Butler',
+                    intake: 'Feb-25',
+                    programme: 'UEIS',
+                    email: 'A0007@uow.edu.my',
+                    subjects: [],
+                    cgpa: 3.12,
+                    credits: 24
+                },
+                {
+                    id: 'A0008',
+                    name: 'Cristiano Ronaldo',
+                    intake: 'Oct-24',
+                    programme: 'UEIS',
+                    email: 'A0008@uow.edu.my',
+                    subjects: [],
+                    cgpa: 2.8,
+                    credits: 16
+                }
+            ];
+
+            let filteredData = [...studentData];
+            let sortOrder = {};
+
+            // Sidebar toggle functionality
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+
+            sidebarToggle.addEventListener('click', function() {
+                sidebar.classList.toggle('-translate-x-full');
+                if (sidebar.classList.contains('-translate-x-full')) {
+                    mainContent.classList.remove('pl-64');
+                    mainContent.classList.add('pl-16');
+                } else {
+                    mainContent.classList.remove('pl-16');
+                    mainContent.classList.add('pl-64');
+                }
+            });
+
+            // Semester filter functionality
+            const semesterFilter = document.getElementById('semester-filter');
+            semesterFilter.addEventListener('change', function() {
+                const selectedSemester = this.value;
+                if (selectedSemester === 'all') {
+                    filteredData = [...studentData];
+                } else {
+                    filteredData = studentData.filter(student => student.intake === selectedSemester);
+                }
+                updateDashboard();
+            });
+
+            // Calculate metrics
+            function calculateMetrics(data) {
+                const totalStudents = data.length;
+                const deansListStudents = data.filter(s => s.cgpa >= 3.75 && s.credits >= 12);
+                const probationStudents = data.filter(s => s.cgpa < 2.00);
+                const averageCGPA = data.reduce((sum, s) => sum + s.cgpa, 0) / totalStudents;
+
+                return {
+                    totalStudents,
+                    deansListCount: deansListStudents.length,
+                    probationCount: probationStudents.length,
+                    averageCGPA: averageCGPA.toFixed(2),
+                    deansListStudents,
+                    probationStudents
+                };
+            }
+
+            // Update dashboard with filtered data
+            function updateDashboard() {
+                const metrics = calculateMetrics(filteredData);
+                
+                // Update metric cards
+                document.getElementById('total-students').textContent = metrics.totalStudents;
+                document.getElementById('deans-list-count').textContent = metrics.deansListCount;
+                document.getElementById('probation-count').textContent = metrics.probationCount;
+                document.getElementById('average-cgpa').textContent = metrics.averageCGPA;
+
+                // Update tables
+                updateDeansListTable(metrics.deansListStudents);
+                updateProbationListTable(metrics.probationStudents);
+                updateAllStudentsTable(filteredData);
+
+                // Update charts
+                updatePerformanceChart(metrics);
+                updateCGPAChart(filteredData);
+            }
+
+            // Update Dean's List table
+            function updateDeansListTable(students) {
+                const tbody = document.getElementById('deans-list-table');
+                tbody.innerHTML = '';
+
+                students.forEach(student => {
+                    const row = `
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${student.id}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${student.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.programme}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    ${student.cgpa.toFixed(2)}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.credits}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.intake}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            }
+
+            // Update Probation List table
+            function updateProbationListTable(students) {
+                const tbody = document.getElementById('probation-list-table');
+                tbody.innerHTML = '';
+
+                students.forEach(student => {
+                    const riskLevel = student.cgpa < 1.5 ? 'High' : student.cgpa < 1.8 ? 'Medium' : 'Low';
+                    const riskColor = student.cgpa < 1.5 ? 'bg-red-100 text-red-800' : student.cgpa < 1.8 ? 'bg-orange-100 text-orange-800' : 'bg-yellow-100 text-yellow-800';
+                    
+                    const row = `
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${student.id}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${student.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.programme}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                    ${student.cgpa.toFixed(2)}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.credits}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.intake}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${riskColor}">
+                                    ${riskLevel}
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            }
+
+            // Update All Students table
+            function updateAllStudentsTable(students) {
+                const tbody = document.getElementById('all-students-table');
+                tbody.innerHTML = '';
+
+                students.forEach(student => {
+                    let status = 'Good Standing';
+                    let statusColor = 'bg-blue-100 text-blue-800';
+                    
+                    if (student.cgpa >= 3.75 && student.credits >= 12) {
+                        status = "Dean's List";
+                        statusColor = 'bg-green-100 text-green-800';
+                    } else if (student.cgpa < 2.00) {
+                        status = 'Probation';
+                        statusColor = 'bg-red-100 text-red-800';
+                    }
+                    
+                    const row = `
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${student.id}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${student.name}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.intake}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${student.cgpa.toFixed(2)}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.credits}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColor}">
+                                    ${status}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <button class="text-indigo-600 hover:text-indigo-900 mr-3" onclick="viewStudent('${student.id}')">View</button>
+                                <button class="text-gray-600 hover:text-gray-900">Edit</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            }
+
+            // Performance distribution chart
+            function updatePerformanceChart(metrics) {
+                const ctx = document.getElementById('performance-chart').getContext('2d');
+                
+                // Destroy existing chart if it exists
+                if (window.performanceChart) {
+                    window.performanceChart.destroy();
+                }
+
+                const goodStandingCount = metrics.totalStudents - metrics.deansListCount - metrics.probationCount;
+
+                window.performanceChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ["Dean's List", 'Good Standing', 'On Probation'],
+                        datasets: [{
+                            data: [metrics.deansListCount, goodStandingCount, metrics.probationCount],
+                            backgroundColor: ['#10B981', '#3B82F6', '#F59E0B'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        cutout: '60%'
+                    }
+                });
+            }
+
+            // CGPA distribution chart
+            function updateCGPAChart(students) {
+                const ctx = document.getElementById('cgpa-chart').getContext('2d');
+                
+                // Destroy existing chart if it exists
+                if (window.cgpaChart) {
+                    window.cgpaChart.destroy();
+                }
+
+                // Group students by CGPA ranges
+                const ranges = {
+                    '4.00-3.75': 0,
+                    '3.74-3.00': 0,
+                    '2.99-2.50': 0,
+                    '2.49-2.00': 0,
+                    '<2.00': 0
+                };
+
+                students.forEach(student => {
+                    if (student.cgpa >= 3.75) ranges['4.00-3.75']++;
+                    else if (student.cgpa >= 3.00) ranges['3.74-3.00']++;
+                    else if (student.cgpa >= 2.50) ranges['2.99-2.50']++;
+                    else if (student.cgpa >= 2.00) ranges['2.49-2.00']++;
+                    else ranges['<2.00']++;
+                });
+
+                window.cgpaChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(ranges),
+                        datasets: [{
+                            label: 'Number of Students',
+                            data: Object.values(ranges),
+                            backgroundColor: ['#10B981', '#3B82F6', '#F59E0B', '#EF4444', '#7C3AED'],
+                            borderRadius: 8,
+                            borderSkipped: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Search functionality
+            const searchInput = document.getElementById('student-search');
+            searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                const filtered = filteredData.filter(student => 
+                    student.name.toLowerCase().includes(searchTerm) ||
+                    student.id.toLowerCase().includes(searchTerm) ||
+                    student.programme.toLowerCase().includes(searchTerm)
+                );
+                updateAllStudentsTable(filtered);
+            });
+
+            // Sort table functionality
+            window.sortTable = function(column) {
+                const currentOrder = sortOrder[column] || 'asc';
+                const newOrder = currentOrder === 'asc' ? 'desc' : 'asc';
+                sortOrder[column] = newOrder;
+
+                filteredData.sort((a, b) => {
+                    let valueA, valueB;
+                    
+                    switch(column) {
+                        case 'id':
+                            valueA = a.id;
+                            valueB = b.id;
+                            break;
+                        case 'name':
+                            valueA = a.name;
+                            valueB = b.name;
+                            break;
+                        case 'intake':
+                            valueA = a.intake;
+                            valueB = b.intake;
+                            break;
+                        case 'cgpa':
+                            valueA = a.cgpa;
+                            valueB = b.cgpa;
+                            break;
+                        default:
+                            return 0;
+                    }
+
+                    if (newOrder === 'asc') {
+                        return valueA > valueB ? 1 : -1;
+                    } else {
+                        return valueA < valueB ? 1 : -1;
+                    }
+                });
+
+                updateAllStudentsTable(filteredData);
+            };
+
+            // View student details
+            window.viewStudent = function(studentId) {
+                // TODO: Implement student detail view
+                alert(`View details for student ${studentId}`);
+            };
+
+            // Update last updated time
+            function updateLastUpdatedTime() {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString();
+                document.getElementById('last-updated').textContent = timeString;
+            }
+
+            // Initialize dashboard
+            updateDashboard();
+            updateLastUpdatedTime();
+            
+            // Update time every minute
+            setInterval(updateLastUpdatedTime, 60000);
+        })();
+    </script>
+</body>
+</html>
