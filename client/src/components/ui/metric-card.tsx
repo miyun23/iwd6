@@ -9,8 +9,8 @@ const metricCardVariants = cva("rounded-lg", {
       primary: "bg-primary text-primary-foreground",
       secondary: "bg-secondary text-secondary-foreground",
       destructive: "bg-destructive text-destructive-foreground",
-      success: "bg-green-50 text-green-800 border border-green-200",
-      muted: "bg-cyan-50 text-cyan-800 border border-cyan-200",
+      success: "bg-gradient-to-br from-green-500 to-emerald-600 text-white border border-green-300 shadow-lg",
+      muted: "bg-gradient-to-br from-blue-500 to-indigo-600 text-white border border-blue-300 shadow-lg",
     },
     hasIndicator: {
       true: "border-l-4",
@@ -28,8 +28,8 @@ const metricCardIndicatorVariants = cva("", {
       primary: "border-primary-foreground/50",
       secondary: "border-secondary-foreground/50",
       destructive: "border-destructive-foreground/50",
-      success: "border-green-500",
-      muted: "border-cyan-500",
+      success: "border-green-400",
+      muted: "border-blue-400",
     },
   },
   defaultVariants: {
