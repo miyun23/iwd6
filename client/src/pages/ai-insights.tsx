@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Brain, AlertTriangle, TrendingUp, Target, Lightbulb, Users, Clock, CheckCircle } from "lucide-react";
+import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -56,7 +57,7 @@ function generateAIInsights(students: StudentWithSubjects[]) {
   // Performance trends
   const improvingStudents = students.filter(s => {
     const recentGrades = s.subjects.slice(-3);
-    return recentGrades.every(g => ['A+', 'A', 'A-', 'B+', 'B'].includes(g.grade));
+    return recentGrades.every(g => g.grade && ['A+', 'A', 'A-', 'B+', 'B'].includes(g.grade));
   });
   
   if (improvingStudents.length > 0) {
@@ -263,20 +264,22 @@ export default function AIInsights({ selectedSemester }: { selectedSemester: str
                         <h5 className="font-medium mb-2 text-sm text-gray-700">Affected Students:</h5>
                         <div className="grid grid-cols-1 gap-2">
                           {insight.students.map((student) => (
-                            <div key={student.id} className="flex items-center justify-between text-sm">
-                              <span className="font-medium" data-testid={`student-name-${student.id}`}>
-                                {student.name} ({student.id})
-                              </span>
-                              <div className="flex items-center space-x-2">
-                                <span className="text-gray-600">CGPA: {student.cgpa}</span>
-                                <div className="w-20">
-                                  <Progress 
-                                    value={100 - calculateAIRiskScore(student)} 
-                                    className="h-2"
-                                  />
+                            <Link key={student.id} to={`/student/${student.id}`}>
+                              <div className="flex items-center justify-between text-sm p-2 rounded hover:bg-gray-100 cursor-pointer transition-colors">
+                                <span className="font-medium text-blue-600 hover:text-blue-800" data-testid={`student-name-${student.id}`}>
+                                  {student.name} ({student.id})
+                                </span>
+                                <div className="flex items-center space-x-2">
+                                  <span className="text-gray-600">CGPA: {student.cgpa}</span>
+                                  <div className="w-20">
+                                    <Progress 
+                                      value={100 - calculateAIRiskScore(student)} 
+                                      className="h-2"
+                                    />
+                                  </div>
                                 </div>
                               </div>
-                            </div>
+                            </Link>
                           ))}
                         </div>
                         <div className="mt-3 flex justify-end">
@@ -314,58 +317,59 @@ export default function AIInsights({ selectedSemester }: { selectedSemester: str
           <div className="overflow-x-auto">
             <div className="space-y-3">
               {riskAnalysis.slice(0, 10).map((student) => (
-                <div 
-                  key={student.id} 
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
-                  data-testid={`risk-analysis-${student.id}`}
-                >
-                  <div className="flex items-center space-x-4">
-                    <div className="flex flex-col">
-                      <span className="font-semibold" data-testid={`student-name-${student.id}`}>
-                        {student.name}
-                      </span>
-                      <span className="text-sm text-gray-600" data-testid={`student-id-${student.id}`}>
-                        {student.id} • {student.programme}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center space-x-4">
-                    <div className="text-right">
-                      <div className="text-sm text-gray-600">CGPA</div>
-                      <div className="font-semibold" data-testid={`student-cgpa-${student.id}`}>
-                        {student.cgpa}
+                <Link key={student.id} to={`/student/${student.id}`}>
+                  <div 
+                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 cursor-pointer transition-colors hover:border-blue-300"
+                    data-testid={`risk-analysis-${student.id}`}
+                  >
+                    <div className="flex items-center space-x-4">
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-blue-600 hover:text-blue-800" data-testid={`student-name-${student.id}`}>
+                          {student.name}
+                        </span>
+                        <span className="text-sm text-gray-600" data-testid={`student-id-${student.id}`}>
+                          {student.id} • {student.programme}
+                        </span>
                       </div>
                     </div>
                     
-                    <div className="text-right">
-                      <div className="text-sm text-gray-600">Risk Score</div>
-                      <div className="font-semibold" data-testid={`student-risk-score-${student.id}`}>
-                        {Math.round(student.riskScore)}%
+                    <div className="flex items-center space-x-4">
+                      <div className="text-right">
+                        <div className="text-sm text-gray-600">CGPA</div>
+                        <div className="font-semibold" data-testid={`student-cgpa-${student.id}`}>
+                          {student.cgpa}
+                        </div>
                       </div>
+                      
+                      <div className="text-right">
+                        <div className="text-sm text-gray-600">Risk Score</div>
+                        <div className="font-semibold" data-testid={`student-risk-score-${student.id}`}>
+                          {Math.round(student.riskScore)}%
+                        </div>
+                      </div>
+                      
+                      <div className="w-24">
+                        <Progress 
+                          value={student.riskScore} 
+                          className={`h-3 ${
+                            student.riskLevel === 'high' ? 'bg-red-100' : 
+                            student.riskLevel === 'medium' ? 'bg-orange-100' : 'bg-green-100'
+                          }`}
+                        />
+                      </div>
+                      
+                      <Badge 
+                        variant={
+                          student.riskLevel === 'high' ? 'destructive' : 
+                          student.riskLevel === 'medium' ? 'default' : 'secondary'
+                        }
+                        data-testid={`student-risk-level-${student.id}`}
+                      >
+                        {student.riskLevel} risk
+                      </Badge>
                     </div>
-                    
-                    <div className="w-24">
-                      <Progress 
-                        value={student.riskScore} 
-                        className={`h-3 ${
-                          student.riskLevel === 'high' ? 'bg-red-100' : 
-                          student.riskLevel === 'medium' ? 'bg-orange-100' : 'bg-green-100'
-                        }`}
-                      />
-                    </div>
-                    
-                    <Badge 
-                      variant={
-                        student.riskLevel === 'high' ? 'destructive' : 
-                        student.riskLevel === 'medium' ? 'default' : 'secondary'
-                      }
-                      data-testid={`student-risk-level-${student.id}`}
-                    >
-                      {student.riskLevel} risk
-                    </Badge>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
