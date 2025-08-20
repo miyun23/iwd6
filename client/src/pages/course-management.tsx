@@ -42,7 +42,14 @@ export default function CourseManagement({ selectedSemester }: { selectedSemeste
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<any>(null);
+  const [filters, setFilters] = useState({
+    courseType: 'all', // all, core, elective
+    credits: 'all', // all, 1, 2, 3, 4, 6
+    enrollmentStatus: 'all', // all, active, inactive
+    completionRate: 'all', // all, high, medium, low
+  });
   const [formData, setFormData] = useState({
     code: '',
     name: '',
@@ -136,10 +143,33 @@ export default function CourseManagement({ selectedSemester }: { selectedSemeste
     }
   });
 
-  const courses = Array.from(courseMap.values()).filter(course =>
-    course.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    course.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const courses = Array.from(courseMap.values()).filter(course => {
+    // Search filter
+    const matchesSearch = course.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      course.name.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    // Course type filter
+    const matchesType = filters.courseType === 'all' || 
+      (filters.courseType === 'core' && (course.code.startsWith('XBCS') || course.code.startsWith('XBIS'))) ||
+      (filters.courseType === 'elective' && (!course.code.startsWith('XBCS') && !course.code.startsWith('XBIS')));
+    
+    // Credits filter
+    const matchesCredits = filters.credits === 'all' || course.credits.toString() === filters.credits;
+    
+    // Enrollment status filter
+    const matchesEnrollment = filters.enrollmentStatus === 'all' ||
+      (filters.enrollmentStatus === 'active' && course.enrolledStudents > 0) ||
+      (filters.enrollmentStatus === 'inactive' && course.enrolledStudents === 0);
+    
+    // Completion rate filter
+    const completionRate = course.enrolledStudents > 0 ? (course.completedStudents / course.enrolledStudents) * 100 : 0;
+    const matchesCompletion = filters.completionRate === 'all' ||
+      (filters.completionRate === 'high' && completionRate >= 75) ||
+      (filters.completionRate === 'medium' && completionRate >= 50 && completionRate < 75) ||
+      (filters.completionRate === 'low' && completionRate < 50);
+    
+    return matchesSearch && matchesType && matchesCredits && matchesEnrollment && matchesCompletion;
+  });
 
   return (
     <div className="space-y-6">
@@ -156,10 +186,115 @@ export default function CourseManagement({ selectedSemester }: { selectedSemeste
         </div>
         
         <div className="flex items-center space-x-3">
-          <Button variant="outline" className="flex items-center space-x-2" data-testid="button-filter-courses">
-            <Filter className="h-4 w-4" />
-            <span>Advanced Filters</span>
-          </Button>
+          <Dialog open={isFilterDialogOpen} onOpenChange={setIsFilterDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="flex items-center space-x-2" data-testid="button-filter-courses">
+                <Filter className="h-4 w-4" />
+                <span>Advanced Filters</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Advanced Course Filters</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="course-type-filter">Course Type</Label>
+                  <Select
+                    value={filters.courseType}
+                    onValueChange={(value) => setFilters({ ...filters, courseType: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select course type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Types</SelectItem>
+                      <SelectItem value="core">Core Courses</SelectItem>
+                      <SelectItem value="elective">Elective Courses</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="credits-filter">Credit Hours</Label>
+                  <Select
+                    value={filters.credits}
+                    onValueChange={(value) => setFilters({ ...filters, credits: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select credit hours" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Credits</SelectItem>
+                      <SelectItem value="1">1 Credit</SelectItem>
+                      <SelectItem value="2">2 Credits</SelectItem>
+                      <SelectItem value="3">3 Credits</SelectItem>
+                      <SelectItem value="4">4 Credits</SelectItem>
+                      <SelectItem value="6">6 Credits</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="enrollment-filter">Enrollment Status</Label>
+                  <Select
+                    value={filters.enrollmentStatus}
+                    onValueChange={(value) => setFilters({ ...filters, enrollmentStatus: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select enrollment status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Courses</SelectItem>
+                      <SelectItem value="active">Active (Has Students)</SelectItem>
+                      <SelectItem value="inactive">Inactive (No Students)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="completion-filter">Completion Rate</Label>
+                  <Select
+                    value={filters.completionRate}
+                    onValueChange={(value) => setFilters({ ...filters, completionRate: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select completion rate" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Rates</SelectItem>
+                      <SelectItem value="high">High (75%+)</SelectItem>
+                      <SelectItem value="medium">Medium (50-74%)</SelectItem>
+                      <SelectItem value="low">Low (Under 50%)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="flex justify-between space-x-2">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => {
+                      setFilters({
+                        courseType: 'all',
+                        credits: 'all',
+                        enrollmentStatus: 'all',
+                        completionRate: 'all',
+                      });
+                    }}
+                  >
+                    Clear Filters
+                  </Button>
+                  <Button 
+                    type="button" 
+                    onClick={() => setIsFilterDialogOpen(false)}
+                  >
+                    Apply Filters
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button className="flex items-center space-x-2" data-testid="button-add-course">

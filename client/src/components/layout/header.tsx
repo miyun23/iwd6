@@ -1,4 +1,4 @@
-import { RefreshCw, Download, ChevronDown, User, Menu, GraduationCap, LogOut } from "lucide-react";
+import { Download, ChevronDown, User, Menu, GraduationCap, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -65,16 +65,6 @@ export default function Header({ onToggleSidebar, selectedSemester, onSemesterCh
               </SelectContent>
             </Select>
           </div>
-          
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-white hover:bg-white/10 flex items-center space-x-1"
-            data-testid="button-refresh"
-          >
-            <RefreshCw className="h-4 w-4" />
-            <span className="text-sm">Refresh</span>
-          </Button>
           
           <Button
             variant="ghost"
