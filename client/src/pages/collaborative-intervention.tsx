@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Users, MessageSquare, Calendar, Target, CheckCircle, Clock, AlertTriangle, Plus, Send } from "lucide-react";
+import { Users, MessageSquare, Calendar, Target, CheckCircle, Clock, AlertTriangle, Plus, Send, Trash2, Edit } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -138,6 +138,8 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
   const [plans, setPlans] = useState<InterventionPlan[]>(mockPlans);
   const [selectedPlan, setSelectedPlan] = useState<string>('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<InterventionPlan | null>(null);
   const [newComment, setNewComment] = useState('');
   const [newPlanForm, setNewPlanForm] = useState({
     studentId: '',
@@ -312,6 +314,75 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
     });
   };
 
+  const deletePlan = (planId: string) => {
+    if (confirm('Are you sure you want to delete this intervention plan? This action cannot be undone.')) {
+      setPlans(plans.filter(plan => plan.id !== planId));
+      if (selectedPlan === planId) {
+        setSelectedPlan('');
+      }
+      toast({
+        title: "Plan Deleted",
+        description: "Intervention plan has been removed successfully",
+      });
+    }
+  };
+
+  const openEditDialog = (plan: InterventionPlan) => {
+    setEditingPlan(plan);
+    setNewPlanForm({
+      studentId: plan.studentId,
+      title: plan.title,
+      description: plan.description,
+      priority: plan.priority,
+      assignedTo: plan.assignedTo,
+      dueDate: plan.dueDate,
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  const updatePlan = () => {
+    if (!editingPlan || !newPlanForm.title.trim() || !newPlanForm.description.trim()) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const updatedPlans = plans.map(plan => 
+      plan.id === editingPlan.id 
+        ? {
+            ...plan,
+            title: newPlanForm.title,
+            description: newPlanForm.description,
+            priority: newPlanForm.priority,
+            assignedTo: newPlanForm.assignedTo,
+            dueDate: newPlanForm.dueDate,
+          }
+        : plan
+    );
+
+    setPlans(updatedPlans);
+    setIsEditDialogOpen(false);
+    setEditingPlan(null);
+    
+    // Reset form
+    setNewPlanForm({
+      studentId: '',
+      title: '',
+      description: '',
+      priority: 'medium',
+      assignedTo: [],
+      dueDate: '',
+    });
+
+    toast({
+      title: "Plan Updated",
+      description: "Intervention plan has been updated successfully",
+    });
+  };
+
   const addComment = () => {
     if (!selectedPlanData || !newComment.trim()) return;
 
@@ -426,6 +497,128 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
             </div>
           </DialogContent>
         </Dialog>
+
+        {/* Edit Plan Dialog */}
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>Edit Intervention Plan</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-plan-title">Plan Title *</Label>
+                <Input
+                  id="edit-plan-title"
+                  value={newPlanForm.title}
+                  onChange={(e) => setNewPlanForm({...newPlanForm, title: e.target.value})}
+                  placeholder="Enter plan title"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-plan-description">Description *</Label>
+                <Textarea
+                  id="edit-plan-description"
+                  value={newPlanForm.description}
+                  onChange={(e) => setNewPlanForm({...newPlanForm, description: e.target.value})}
+                  placeholder="Describe the intervention plan and objectives"
+                  rows={3}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-plan-priority">Priority</Label>
+                  <Select 
+                    value={newPlanForm.priority} 
+                    onValueChange={(value: 'high' | 'medium' | 'low') => 
+                      setNewPlanForm({...newPlanForm, priority: value})
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="high">High Priority</SelectItem>
+                      <SelectItem value="medium">Medium Priority</SelectItem>
+                      <SelectItem value="low">Low Priority</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="edit-plan-due-date">Due Date</Label>
+                  <Input
+                    id="edit-plan-due-date"
+                    type="date"
+                    value={newPlanForm.dueDate}
+                    onChange={(e) => setNewPlanForm({...newPlanForm, dueDate: e.target.value})}
+                    min={new Date().toISOString().split('T')[0]}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-assigned-members">Assign Team Members</Label>
+                <Select 
+                  onValueChange={(value) => {
+                    if (!newPlanForm.assignedTo.includes(value)) {
+                      setNewPlanForm({
+                        ...newPlanForm, 
+                        assignedTo: [...newPlanForm.assignedTo, value]
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Add team members" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {mockTeamMembers.map((member) => (
+                      <SelectItem key={member.id} value={member.role}>
+                        {member.name} - {member.role}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {newPlanForm.assignedTo.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {newPlanForm.assignedTo.map((role, index) => (
+                      <Badge 
+                        key={index} 
+                        variant="secondary" 
+                        className="text-xs cursor-pointer"
+                        onClick={() => {
+                          setNewPlanForm({
+                            ...newPlanForm,
+                            assignedTo: newPlanForm.assignedTo.filter((_, i) => i !== index)
+                          });
+                        }}
+                      >
+                        {role} ×
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setIsEditDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={updatePlan}
+                  disabled={!newPlanForm.title.trim() || !newPlanForm.description.trim()}
+                >
+                  Update Plan
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Stats Overview */}
@@ -502,41 +695,73 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
                 {plans.map((plan) => (
                   <div 
                     key={plan.id}
-                    className={`p-4 border rounded-lg cursor-pointer transition-colors hover:bg-gray-50 ${
+                    className={`p-4 border rounded-lg transition-colors ${
                       selectedPlan === plan.id ? 'border-primary bg-primary/5' : ''
                     }`}
-                    onClick={() => setSelectedPlan(plan.id)}
                     data-testid={`plan-item-${plan.id}`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="font-semibold text-sm" data-testid={`plan-title-${plan.id}`}>
-                        {plan.studentName}
-                      </h4>
-                      <Badge 
-                        variant={
-                          plan.priority === 'high' ? 'destructive' : 
-                          plan.priority === 'medium' ? 'default' : 'secondary'
-                        }
-                        className="text-xs"
-                        data-testid={`plan-priority-${plan.id}`}
-                      >
-                        {plan.priority}
-                      </Badge>
+                    <div 
+                      className="cursor-pointer"
+                      onClick={() => setSelectedPlan(plan.id)}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-semibold text-sm" data-testid={`plan-title-${plan.id}`}>
+                          {plan.studentName}
+                        </h4>
+                        <Badge 
+                          variant={
+                            plan.priority === 'high' ? 'destructive' : 
+                            plan.priority === 'medium' ? 'default' : 'secondary'
+                          }
+                          className="text-xs"
+                          data-testid={`plan-priority-${plan.id}`}
+                        >
+                          {plan.priority}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-gray-600 mb-2" data-testid={`plan-description-${plan.id}`}>
+                        {plan.title}
+                      </p>
+                      <div className="flex items-center justify-between mb-2">
+                        <Badge 
+                          variant={plan.status === 'active' ? 'default' : 'secondary'}
+                          className="text-xs"
+                          data-testid={`plan-status-${plan.id}`}
+                        >
+                          {plan.status}
+                        </Badge>
+                        <span className="text-xs text-gray-500" data-testid={`plan-actions-count-${plan.id}`}>
+                          {plan.actions.length} actions
+                        </span>
+                      </div>
                     </div>
-                    <p className="text-xs text-gray-600 mb-2" data-testid={`plan-description-${plan.id}`}>
-                      {plan.title}
-                    </p>
-                    <div className="flex items-center justify-between">
-                      <Badge 
-                        variant={plan.status === 'active' ? 'default' : 'secondary'}
-                        className="text-xs"
-                        data-testid={`plan-status-${plan.id}`}
+                    
+                    {/* Action Buttons */}
+                    <div className="flex items-center justify-end space-x-2 pt-2 border-t">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditDialog(plan);
+                        }}
+                        className="h-8 w-8 p-0"
+                        data-testid={`button-edit-plan-${plan.id}`}
                       >
-                        {plan.status}
-                      </Badge>
-                      <span className="text-xs text-gray-500" data-testid={`plan-actions-count-${plan.id}`}>
-                        {plan.actions.length} actions
-                      </span>
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deletePlan(plan.id);
+                        }}
+                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        data-testid={`button-delete-plan-${plan.id}`}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
                     </div>
                   </div>
                 ))}
