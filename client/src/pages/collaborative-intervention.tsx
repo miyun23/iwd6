@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { type StudentWithSubjects } from "@shared/schema";
@@ -138,6 +139,14 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
   const [selectedPlan, setSelectedPlan] = useState<string>('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [newComment, setNewComment] = useState('');
+  const [newPlanForm, setNewPlanForm] = useState({
+    studentId: '',
+    title: '',
+    description: '',
+    priority: 'medium' as 'high' | 'medium' | 'low',
+    assignedTo: [] as string[],
+    dueDate: '',
+  });
   const { toast } = useToast();
 
   const { data: students = [], isLoading: studentsLoading } = useQuery<StudentWithSubjects[]>({
@@ -158,21 +167,28 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
     return plans.find(p => p.id === selectedPlan) || null;
   }, [selectedPlan, plans]);
 
-  const createNewPlan = (studentId: string) => {
-    const student = students.find(s => s.id === studentId);
-    if (!student) return;
+  const createNewPlan = () => {
+    const student = students.find(s => s.id === newPlanForm.studentId);
+    if (!student || !newPlanForm.title.trim() || !newPlanForm.description.trim()) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
 
     const newPlan: InterventionPlan = {
       id: `plan-${Date.now()}`,
       studentId: student.id,
       studentName: student.name,
-      title: `Intervention Plan for ${student.name}`,
-      description: "New intervention plan created for academic support",
-      priority: "medium",
+      title: newPlanForm.title,
+      description: newPlanForm.description,
+      priority: newPlanForm.priority,
       status: "draft",
       createdBy: "Programme Leader",
-      assignedTo: [],
-      dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      assignedTo: newPlanForm.assignedTo,
+      dueDate: newPlanForm.dueDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       actions: [],
       comments: [],
       tags: ["academic-support"]
@@ -180,6 +196,16 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
 
     setPlans([...plans, newPlan]);
     setSelectedPlan(newPlan.id);
+    
+    // Reset form
+    setNewPlanForm({
+      studentId: '',
+      title: '',
+      description: '',
+      priority: 'medium',
+      assignedTo: [],
+      dueDate: '',
+    });
     setIsCreateDialogOpen(false);
 
     toast({
@@ -276,23 +302,151 @@ export default function CollaborativeIntervention({ selectedSemester }: { select
               <span>Create Plan</span>
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle>Create Intervention Plan</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
-              <Select onValueChange={createNewPlan}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a student" />
-                </SelectTrigger>
-                <SelectContent>
-                  {atRiskStudents.map((student) => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {student.name} ({student.id}) - CGPA: {student.cgpa}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="space-y-2">
+                <Label htmlFor="student-select">Select Student *</Label>
+                <Select 
+                  value={newPlanForm.studentId} 
+                  onValueChange={(value) => {
+                    setNewPlanForm({...newPlanForm, studentId: value});
+                    const student = students.find(s => s.id === value);
+                    if (student) {
+                      setNewPlanForm(prev => ({
+                        ...prev, 
+                        studentId: value,
+                        title: `Intervention Plan for ${student.name}`
+                      }));
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a student" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {atRiskStudents.map((student) => (
+                      <SelectItem key={student.id} value={student.id}>
+                        {student.name} ({student.id}) - CGPA: {student.cgpa}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="plan-title">Plan Title *</Label>
+                <Input
+                  id="plan-title"
+                  value={newPlanForm.title}
+                  onChange={(e) => setNewPlanForm({...newPlanForm, title: e.target.value})}
+                  placeholder="Enter plan title"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="plan-description">Description *</Label>
+                <Textarea
+                  id="plan-description"
+                  value={newPlanForm.description}
+                  onChange={(e) => setNewPlanForm({...newPlanForm, description: e.target.value})}
+                  placeholder="Describe the intervention plan and objectives"
+                  rows={3}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="plan-priority">Priority</Label>
+                  <Select 
+                    value={newPlanForm.priority} 
+                    onValueChange={(value: 'high' | 'medium' | 'low') => 
+                      setNewPlanForm({...newPlanForm, priority: value})
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="high">High Priority</SelectItem>
+                      <SelectItem value="medium">Medium Priority</SelectItem>
+                      <SelectItem value="low">Low Priority</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="plan-due-date">Due Date</Label>
+                  <Input
+                    id="plan-due-date"
+                    type="date"
+                    value={newPlanForm.dueDate}
+                    onChange={(e) => setNewPlanForm({...newPlanForm, dueDate: e.target.value})}
+                    min={new Date().toISOString().split('T')[0]}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="assigned-members">Assign Team Members</Label>
+                <Select 
+                  onValueChange={(value) => {
+                    if (!newPlanForm.assignedTo.includes(value)) {
+                      setNewPlanForm({
+                        ...newPlanForm, 
+                        assignedTo: [...newPlanForm.assignedTo, value]
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Add team members" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {mockTeamMembers.map((member) => (
+                      <SelectItem key={member.id} value={member.role}>
+                        {member.name} - {member.role}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {newPlanForm.assignedTo.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {newPlanForm.assignedTo.map((role, index) => (
+                      <Badge 
+                        key={index} 
+                        variant="secondary" 
+                        className="text-xs cursor-pointer"
+                        onClick={() => {
+                          setNewPlanForm({
+                            ...newPlanForm,
+                            assignedTo: newPlanForm.assignedTo.filter((_, i) => i !== index)
+                          });
+                        }}
+                      >
+                        {role} ×
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-4">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setIsCreateDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={createNewPlan}
+                  disabled={!newPlanForm.studentId || !newPlanForm.title.trim() || !newPlanForm.description.trim()}
+                >
+                  Create Plan
+                </Button>
+              </div>
             </div>
           </DialogContent>
         </Dialog>
