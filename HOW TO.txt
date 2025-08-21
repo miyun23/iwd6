@@ -1,0 +1,5 @@
+1. download NodeJs
+2. cd "location"
+3. npm install
+4. set "DATABASE_URL=postgresql://neondb_owner:npg_d7OseMoE2DHC@ep-round-cloud-a1jwe39x-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+5. npx tsx server/index.ts
